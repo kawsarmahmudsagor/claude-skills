@@ -4,6 +4,7 @@ Skills for [Claude Code](https://claude.com/claude-code).
 
 | Skill | Use it for |
 |---|---|
+| `building-chat-voice-agents` | Building a chat agent, a voice agent or both for any business, on one shared engine |
 | `testing-chat-agents` | Testing any chatbot or chat agent from the outside: wrong answers, speed, a cost limit and a report |
 | `architecture-doc` | Writing ARCHITECTURE.md, DESIGN.md and DEPLOYMENT.md |
 | `backend-feature-scaffold` | New features in FastAPI + async SQLAlchemy + Alembic |
