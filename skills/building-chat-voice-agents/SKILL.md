@@ -49,7 +49,7 @@ Copy this table into ARCHITECTURE.md with a third column: the file and test that
 | E3 | Sure lookup runs before the main model, its arguments written in parallel | all |
 | E4 | Templates: fixed sentences filled with facts, no main model | all |
 | E5 | Every request in one message is done, or said not to be | all |
-| E6 | Writes: valid ids only, confirmation in code, idempotent, unknown outcome handled | all |
+| E6 | Writes: valid ids only, the customer's own choice, confirmation in code, idempotent, unknown outcome handled | all |
 | E7 | Guards: numbers, links, claims of actions, leaked internals | all |
 | E8 | Language chosen per message, kept when unclear | all |
 | E9 | Prompt order: fixed part first (cacheable), business text fenced as data | all |
@@ -86,6 +86,9 @@ Finish by telling the user what was built, what was left out, which assumptions 
 | Mistake | Instead |
 |---|---|
 | Word lists or regex deciding what the customer wants | Decision model (E2). Regex is for formats: money, links, phone numbers. A safety list may add to the model, never replace it |
+| A new prompt rule for every odd request ("add three random ones") | One check in front of the write: is this the customer's own choice? ([engine](references/engine.md) section 7) |
+| Judging tests by the wording of the reply | Compare what the backend holds after each message ([engine](references/engine.md) section 15) |
+| "I'm not sure" after an action that worked, because the model failed on the reply | Send the backend's own result |
 | Ending the turn after the first successful action | Ask whether every request is done (E5) |
 | "Out of stock" or "fully booked" for one option | Say which option, and list the ones available |
 | A template answers a message with two requests, or a judgement question | Template only for one plain request, with high confidence |

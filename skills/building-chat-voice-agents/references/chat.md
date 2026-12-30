@@ -17,7 +17,7 @@ Limit turns per conversation per minute, counted in storage. Drop the same text 
 
 ## 3. Out
 
-- **Quick line.** Started together with the decision step, by the small model: one short line, in the customer's language, about what is being checked. Send it only if it is ready first and the answer is still some way off (about 1 s). None for greetings, thanks or template answers. It holds no price, number, stock, result, promise or question; drop it if it does. Vary it. Keep it out of the history the model sees.
+- **Quick line.** Started together with the decision step, by the small model: one short line, in the customer's language, about what is being checked. Send it only if it is ready first and the answer is still some way off (about 1 s). None for greetings, thanks or template answers. It holds no price, number, stock, result, promise or question; drop it if it does. Vary it. Keep it out of the stored history, but tell the model writing this turn's reply what was sent, so the reply carries on from it instead of saying it again.
 - **The answer never waits for the quick line.**
 - **Order.** Quick line, then reply, then cards; nothing from an older turn after a newer one.
 - **Before sending,** check again that no person took over.

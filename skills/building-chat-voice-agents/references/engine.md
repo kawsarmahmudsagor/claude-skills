@@ -27,6 +27,7 @@ A small, fast model answers typed questions about the message, the last few mess
 | `next` | one read tool, `small_talk`, `reply`, or `other` (writes, unclear) |
 | `template` | one template key, `several`, or `none` |
 | `several_requests` | probability that the message asks for more than one thing |
+| `chosen_by` (when a write is on offer) | who picked the item: `not_asked`, `named`, `pointed`, `left_to_us`, `unclear` (section 7) |
 | `language` | the reply language, or `unclear` |
 | `urgent` | probability of an emergency or safety matter, where the business has any |
 
@@ -73,6 +74,11 @@ decide -> run a tool -> decide ... -> write the reply. Limit rounds and calls pe
 
 - The model sees tools, never tokens or customer ids; those come from the turn.
 - Accept only ids a tool returned in this conversation. Any other id is an error to the model and never reaches the backend.
+- **A valid id is not permission.** An item having been shown does not mean the customer wants it. The model reads who chose it (`chosen_by`); code decides. `left_to_us` ("any three", "surprise me"): propose specific items with prices and ask, write nothing. `unclear`: ask which. Enforce it inside the write tool too, so a retry or a second round cannot get past it. Clear requests go straight through; asking everyone to confirm everything is its own failure.
+- "This one" means something recent: among the last few items shown, in the cart or named in the last few messages. Otherwise ask.
+- **Say changes the way the customer does.** "Remove one" sends how many to take out, and the backend does the sum. A tool that can only remove the whole line will remove the whole line. Return each item's count before and after, and phrase the reply from that.
+- Setting a total is safe to repeat; taking one away is not. A relative change always carries a request id that the backend remembers.
+- Lock the row while changing it: two messages close together must not overwrite each other.
 - Money, bookings, cancellations: the model prepares; code shows the details from backend data; only a clear yes to *that* summary, as the next thing the customer says, commits. "Yes, but at 4" goes back to the model, and a new summary follows.
 - Send an idempotency key. Timeout means **unknown**: do not repeat unless the backend deduplicates; tell the customer it is not confirmed, and alert staff.
 - Re-read price or availability just before committing. If it changed, show a new summary.
@@ -115,7 +121,7 @@ On request, on anything the tools cannot do, on an emergency, after repeated fai
 
 ## 13. Failure
 
-Every external call has a timeout, and the turn has a deadline (chat about 60-90 s, voice about 25 s). Small model fails: main model. Main model fails: one retry or a second model, then the fallback and a person. Backend down: say it cannot be checked now. Never fill the gap with a guess.
+Every external call has a timeout, and the turn has a deadline (chat about 60-90 s, voice about 25 s). Small model fails: main model. Main model fails: one retry or a second model, then the fallback and a person. If an action already succeeded this turn, the fallback is the backend's own result ("Added 3 x ..."), not an apology. Backend down: say it cannot be checked now. Never fill the gap with a guess.
 
 ## 14. Logs
 
@@ -123,4 +129,6 @@ One record per turn: time per stage (context, decide, each tool, first token, gu
 
 ## 15. Tests
 
-Fake models and backend, scripted per case. Always include: small model slow, wrong or failing; made-up id, price and link; two requests; write timeout; changed price before yes; language switch; hostile text inside a document; another tenant's id. Keep about 30 labelled messages per language for the decision step, to run against the real small model.
+Fake models and backend, scripted per case. Always include: small model slow, wrong or failing; made-up id, price and link; two requests; write timeout; changed price before yes; language switch; hostile text inside a document; another tenant's id. **Test the end state.** For writes, script short chats and compare what the backend holds after each message, never the wording. Count two failures apart: changes nobody asked for (keep at zero) and requests not carried out. Cover: item named, item pointed at, choice left to us, nothing named, a number with no item, part of a quantity removed, the whole item removed, two variants of one item, a changed mind in one message, a retry, a model failure after the write; in each language.
+
+Keep about 30 labelled messages per language for the decision step, to run against the real small model.
