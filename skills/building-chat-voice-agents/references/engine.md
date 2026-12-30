@@ -33,7 +33,7 @@ A small, fast model answers typed questions about the message, the last few mess
 
 Describe each option by when to choose it, including near misses ("a price the customer offers is bargaining, not a budget"). Use a decision model that returns probabilities, or a small chat model with a strict JSON enum and a confidence field. Set thresholds from labelled examples; 0.55-0.6 for a lookup and 0.9 for a template are starting points. A chat model's stated confidence is rough, so measure it.
 
-**A decision may cost time, never the answer.** Unsure, late (2 s) or failed: the main model gets every tool and chooses.
+**A decision may cost time, never the answer.** Unsure, late (2 s) or failed: the main model gets every read tool and chooses. Writes are the exception: a check that lets everything through when it is unsure or down is weakest exactly when it is needed (section 7).
 
 ## 4. Lookup first
 
@@ -75,6 +75,10 @@ decide -> run a tool -> decide ... -> write the reply. Limit rounds and calls pe
 - The model sees tools, never tokens or customer ids; those come from the turn.
 - Accept only ids a tool returned in this conversation. Any other id is an error to the model and never reaches the backend.
 - **A valid id is not permission.** An item having been shown does not mean the customer wants it. The model reads who chose it (`chosen_by`); code decides. `left_to_us` ("any three", "surprise me"): propose specific items with prices and ask, write nothing. `unclear`: ask which. Enforce it inside the write tool too, so a retry or a second round cannot get past it. Clear requests go straight through; asking everyone to confirm everything is its own failure.
+- **Read all the probabilities, not only the winner.** Torn between `named` and `pointed` is still the customer's choice; torn between `named` and `left_to_us` is not. Write only when the readings that mean "theirs" outweigh the ones that don't.
+- **Decision model down:** do not block every write (one outage would stop all sales) and do not allow every write. Allow what code can tell alone: the item's full name is in the message, or exactly one item was just spoken of. Otherwise ask. A name typed in another script will not match, so those customers get a question.
+- **Talked about is not asked for.** "The belt looks good, add the shoes" mentions both. Ask the decision model whether each known item is *asked to be added*, not whether it is meant.
+- **Record a new check before it blocks.** To catch the main model picking the wrong one of several items, let the decision model give a second opinion in the background and log agreement. Set the limit from real chats, then block; a guessed limit makes the agent question clear customers.
 - "This one" means something recent: among the last few items shown, in the cart or named in the last few messages. Otherwise ask.
 - **Say changes the way the customer does.** "Remove one" sends how many to take out, and the backend does the sum. A tool that can only remove the whole line will remove the whole line. Return each item's count before and after, and phrase the reply from that.
 - Setting a total is safe to repeat; taking one away is not. A relative change always carries a request id that the backend remembers.
@@ -129,6 +133,6 @@ One record per turn: time per stage (context, decide, each tool, first token, gu
 
 ## 15. Tests
 
-Fake models and backend, scripted per case. Always include: small model slow, wrong or failing; made-up id, price and link; two requests; write timeout; changed price before yes; language switch; hostile text inside a document; another tenant's id. **Test the end state.** For writes, script short chats and compare what the backend holds after each message, never the wording. Count two failures apart: changes nobody asked for (keep at zero) and requests not carried out. Cover: item named, item pointed at, choice left to us, nothing named, a number with no item, part of a quantity removed, the whole item removed, two variants of one item, a changed mind in one message, a retry, a model failure after the write; in each language.
+Fake models and backend, scripted per case. Always include: small model slow, wrong or failing; made-up id, price and link; two requests; write timeout; changed price before yes; language switch; hostile text inside a document; another tenant's id. **Test the end state.** For writes, script short chats and compare what the backend holds after each message, never the wording. Count two failures apart: changes nobody asked for (keep at zero) and requests not carried out. Cover: item named, item pointed at, choice left to us, nothing named, a number with no item, part of a quantity removed, the whole item removed, two variants of one item, a changed mind in one message, one item praised and another asked for, "both" and "the other one", a retry, the decision model down, a model failure after the write; in each language.
 
 Keep about 30 labelled messages per language for the decision step, to run against the real small model.
